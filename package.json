@@ -27,7 +27,7 @@
     "esbuild": "^0.25.1",
     "js-yaml": "^4.1.0",
     "toml": "^3.0.0",
-    "typescript": "^5.5.3",
+    "typescript": "^7.1.2",
     "vitest": "^2.0.2"
   },
   "dependencies": {}
