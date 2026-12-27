@@ -40,6 +40,38 @@ function _find_closing_match(tokens: TypstToken[], start: number,
     return pos - 1;
 }
 
+function hasMatchingCloseParen(tokens: TypstToken[], start: number): boolean {
+    const stack: string[] = ['('];
+    for (let i = start + 1; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t.type === TypstTokenType.SYMBOL && t.value === 'lr' &&
+            i + 1 < tokens.length && tokens[i + 1].eq(LEFT_PARENTHESES)) {
+            try {
+                i = find_closing_match(tokens, i + 1);
+            } catch {
+                return false;
+            }
+            continue;
+        }
+        if (t.type !== TypstTokenType.ELEMENT) {
+            continue;
+        }
+        if (t.value === '(' || t.value === '[' || t.value === '{') {
+            stack.push(t.value);
+        } else if (t.value === ')' || t.value === ']' || t.value === '}') {
+            const expected = t.value === ')' ? '(' : t.value === ']' ? '[' : '{';
+            if (stack[stack.length - 1] !== expected) {
+                return false;
+            }
+            stack.pop();
+            if (stack.length === 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 function find_closing_match(tokens: TypstToken[], start: number): number {
     return _find_closing_match(
         tokens,
@@ -231,14 +263,14 @@ export class TypstParser {
             pos += num_base_prime;
         }
         if (pos < tokens.length && tokens[pos].eq(SUB_SYMBOL)) {
-            [sub, pos] = this.parseSupOrSub(tokens, pos + 1);
+            [sub, pos] = this.parseSupOrSub(tokens, pos + 1, SUB_SYMBOL, false);
             if (pos < tokens.length && tokens[pos].eq(SUP_SYMBOL)) {
-                [sup, pos] = this.parseSupOrSub(tokens, pos + 1);
+                [sup, pos] = this.parseSupOrSub(tokens, pos + 1, SUP_SYMBOL, true);
             }
         } else if (pos < tokens.length && tokens[pos].eq(SUP_SYMBOL)) {
-            [sup, pos] = this.parseSupOrSub(tokens, pos + 1);
+            [sup, pos] = this.parseSupOrSub(tokens, pos + 1, SUP_SYMBOL, false);
             if (pos < tokens.length && tokens[pos].eq(SUB_SYMBOL)) {
-                [sub, pos] = this.parseSupOrSub(tokens, pos + 1);
+                [sub, pos] = this.parseSupOrSub(tokens, pos + 1, SUB_SYMBOL, true);
             }
         }
 
@@ -287,10 +319,14 @@ export class TypstParser {
         return [node, pos + 1];
     }
 
-    parseSupOrSub(tokens: TypstToken[], start: number): TypstParseResult {
+    parseSupOrSub(tokens: TypstToken[], start: number, scriptToken: TypstToken = SUP_SYMBOL, allowOpposite: boolean = true): TypstParseResult {
+        if (start >= tokens.length) {
+            throw new TypstParserError(`Unexpected end of input after '${scriptToken.value}'`);
+        }
         let node: TypstNode;
         let end: number;
-        if(tokens[start].eq(LEFT_PARENTHESES)) {
+        const wasParenthesized = tokens[start].eq(LEFT_PARENTHESES);
+        if (wasParenthesized) {
             [node, end] = this.parseUntil(tokens, start + 1, RIGHT_PARENTHESES);
             if (end === -1) {
                 throw new Error("Unmatched '('");
@@ -303,6 +339,27 @@ export class TypstParser {
             node = new TypstGroup([node].concat(primes(num_prime)));
             end += num_prime;
         }
+        let nestedSub: TypstNode | null = null;
+        let nestedSup: TypstNode | null = null;
+        if (end < tokens.length) {
+            if (tokens[end].eq(SUB_SYMBOL) && (allowOpposite || scriptToken.eq(SUB_SYMBOL))) {
+                [nestedSub, end] = this.parseSupOrSub(tokens, end + 1, SUB_SYMBOL, false);
+                if (allowOpposite && end < tokens.length && tokens[end].eq(SUP_SYMBOL)) {
+                    [nestedSup, end] = this.parseSupOrSub(tokens, end + 1, SUP_SYMBOL, true);
+                }
+            } else if (tokens[end].eq(SUP_SYMBOL) && (allowOpposite || scriptToken.eq(SUP_SYMBOL))) {
+                [nestedSup, end] = this.parseSupOrSub(tokens, end + 1, SUP_SYMBOL, false);
+                if (allowOpposite && end < tokens.length && tokens[end].eq(SUB_SYMBOL)) {
+                    [nestedSub, end] = this.parseSupOrSub(tokens, end + 1, SUB_SYMBOL, true);
+                }
+            }
+        }
+        if (nestedSub !== null || nestedSup !== null) {
+            if (wasParenthesized && ['group', 'supsub', 'fraction'].includes(node.type)) {
+                node = new TypstLeftright(null, { body: node, left: LEFT_PARENTHESES, right: RIGHT_PARENTHESES });
+            }
+            node = new TypstSupsub({ base: node, sub: nestedSub, sup: nestedSup });
+        }
         return [node, end];
     }
 
@@ -310,6 +367,9 @@ export class TypstParser {
         const firstToken = tokens[start];
         const node = firstToken.toNode();
         if(firstToken.eq(LEFT_PARENTHESES)) {
+            if (!hasMatchingCloseParen(tokens, start)) {
+                return [node, start + 1];
+            }
             const [body, end] = this.parseUntil(tokens, start + 1, RIGHT_PARENTHESES);
             if (end === -1) {
                 throw new Error("Unmatched '('");

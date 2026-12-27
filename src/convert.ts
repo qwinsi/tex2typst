@@ -278,6 +278,9 @@ export function convert_tex_node_to_typst(abstractNode: TexNode, options: Tex2Ty
                 sub: sub? convert_tex_node_to_typst(sub, options) : null,
             };
 
+            if (data.base.type === 'supsub') {
+                data.base = appendWithBracketsIfNeeded(data.base);
+            }
             if (data.sup) {
                 data.sup = appendWithBracketsIfNeeded(data.sup);
             }
@@ -354,6 +357,18 @@ export function convert_tex_node_to_typst(abstractNode: TexNode, options: Tex2Ty
         case 'funcCall': {
             const node = abstractNode as TexFuncCall;
             const arg0 = convert_tex_node_to_typst(node.args[0], options);
+            if (node.head.value === '\\limits') {
+                return new TypstFuncCall(
+                    new TypstToken(TypstTokenType.SYMBOL, 'limits'),
+                    [arg0]
+                );
+            }
+            if (node.head.value === '\\nolimits') {
+                return new TypstFuncCall(
+                    new TypstToken(TypstTokenType.SYMBOL, 'scripts'),
+                    [arg0]
+                );
+            }
             // \sqrt[3]{x} -> root(3, x)
             if (node.head.value === '\\sqrt' && node.data) {
                 const data = convert_tex_node_to_typst(node.data, options); // the number of times to take the root
@@ -734,7 +749,9 @@ function typst_token_to_tex(token: TypstToken, env: 'func-name' | 'other' = 'oth
         }
         case TypstTokenType.ELEMENT: {
             let value: string;
-            if (['{', '}', '%'].includes(token.value)) {
+            if (token.value === '\\/') {
+                value = '/';
+            } else if (['{', '}', '%'].includes(token.value)) {
                 value = '\\' + token.value;
             } else {
                 value = token.value;

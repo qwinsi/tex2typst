@@ -252,6 +252,10 @@ export class TexFuncCall extends TexNode {
     }
 
     public serialize(): TexToken[] {
+        if ((this.head.value === '\\limits' || this.head.value === '\\nolimits') && this.args.length === 1) {
+            return [...this.args[0].serialize(), this.head];
+        }
+
         let tokens: TexToken[] = [];
         tokens.push(this.head);
 
