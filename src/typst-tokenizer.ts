@@ -43,11 +43,10 @@ const rules_map = new Map<string, ScannerCallback<TypstToken>>([
     // this backslash is dummy and will be ignored in later stages
     [String.raw`\\\S`, (_s) => ScanResult.Accepted(new TypstToken(TypstTokenType.CONTROL, ""))],
     [
-        String.raw`"([^"]|(\\"))*"`,
+        String.raw`"([^"\\]|(\\[^]))*"`,
         (s) => {
-            const text = s.text.substring(1, s.text.length - 1);
             // replace all escape characters with their actual characters
-            text.replaceAll('\\"', '"');
+            const text = s.text.substring(1, s.text.length - 1).replace(/\\(["\\])/g, '$1');
             return ScanResult.Accepted(new TypstToken(TypstTokenType.TEXT, text));
         }
     ],
