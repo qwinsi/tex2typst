@@ -70,6 +70,10 @@ type TexNodeType = 'terminal' | 'text' | 'ordgroup' | 'supsub'
              | 'funcCall' | 'styleSpan' | 'leftright' | 'beginend';
 
 export type TexHeightStyle = 'displaystyle' | 'textstyle';
+/**
+ * limits:  subscripts and superscripts to sit directly below and above an operator
+ */
+export type TexScriptAnchorStyle = 'limits' | 'normal';
 export type TexFontSwitch = 'rm' | 'it' | 'bf';
 
 
@@ -105,6 +109,8 @@ export abstract class TexNode {
 }
 
 export class TexTerminal extends TexNode {
+    public scriptAnchorStyle: TexScriptAnchorStyle = 'normal';
+
     constructor(head: TexToken) {
         super('terminal', head);
     }

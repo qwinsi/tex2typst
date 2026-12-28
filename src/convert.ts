@@ -219,7 +219,11 @@ export function convert_tex_node_to_typst(abstractNode: TexNode, options: Tex2Ty
                     [new TypstToken(TypstTokenType.LITERAL, '-math.thin.amount').toNode()]
                 );
             }
-            return tex_token_to_typst(node.head, options).toNode();
+            const typ_node = tex_token_to_typst(node.head, options).toNode();
+            if (node.scriptAnchorStyle === 'limits') {
+                return new TypstFuncCall(new TypstToken(TypstTokenType.SYMBOL, 'limits'), [ typ_node ]);
+            }
+            return typ_node;
         }
         case 'text': {
             const node = abstractNode as TexText;

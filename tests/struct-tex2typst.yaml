@@ -517,3 +517,6 @@ cases:
   - title: combined absolute value bars
     tex: \lvert a \rvert + \lVert b \rVert
     typst: "| a | + || b ||"
+  - title: limits
+    tex: \sum\limits_{i=1}^{n} i
+    typst: limits(sum)_(i = 1)^n i

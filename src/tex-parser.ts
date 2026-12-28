@@ -1,4 +1,4 @@
-import { TexBeginEnd, TexFuncCall, TexLeftRight, TexNode, TexGroup, TexSupSub, TexSupsubData, TexText, TexToken, TexTokenType } from "./tex-types";
+import { TexBeginEnd, TexFuncCall, TexLeftRight, TexNode, TexGroup, TexSupSub, TexSupsubData, TexText, TexToken, TexTokenType, TexTerminal } from "./tex-types";
 import { assert } from "./utils";
 import { array_join, array_split } from "./generic";
 import { TEX_BINARY_COMMANDS, TEX_UNARY_COMMANDS, tokenize_tex } from "./tex-tokenizer";
@@ -28,6 +28,8 @@ const RIGHT_CURLY_BRACKET: TexToken = new TexToken(TexTokenType.CONTROL, '}');
 
 const LEFT_SQUARE_BRACKET: TexToken = new TexToken(TexTokenType.ELEMENT, '[');
 const RIGHT_SQUARE_BRACKET: TexToken = new TexToken(TexTokenType.ELEMENT, ']');
+
+const LIMITS_COMMAND: TexToken = new TexToken(TexTokenType.COMMAND, '\\limits');
 
 function eat_whitespaces(tokens: TexToken[], start: number): TexToken[] {
     let pos = start;
@@ -215,7 +217,7 @@ export class LatexParser {
             case TexTokenType.SPACE:
             case TexTokenType.NEWLINE:
                 return [firstToken.toNode(), start + 1];
-            case TexTokenType.COMMAND:
+            case TexTokenType.COMMAND: {
                 const commandName = firstToken.value.slice(1);
                 if (IGNORED_COMMANDS.includes(commandName)) {
                     return this.parseNextExprWithoutSupSub(tokens, start + 1);
@@ -229,8 +231,22 @@ export class LatexParser {
                 } else if (firstToken.eq(RIGHT_COMMAND)) {
                     throw LatexParserError.UNMATCHED_COMMAND_RIGHT;
                 } else {
-                    return this.parseCommandExpr(tokens, start);
+                    const [node, newPos] = this.parseCommandExpr(tokens, start);
+
+                    /*
+                    e.g. TexGroup(["\sum", "\limits", "a"]) -> TexGroup([TexFuncCall("\limits", ["\sum"]), "a"])
+                    */
+                    if (newPos < tokens.length && tokens[newPos].eq(LIMITS_COMMAND)) {
+                        if (node.type !== 'terminal') {
+                            throw new Error('expecting a terminal symbol before \\limits')
+                        }
+                        (node as TexTerminal).scriptAnchorStyle = 'limits';
+                        return [node, newPos + 1];
+                    } else {
+                        return [node, newPos];
+                    }
                 }
+            }
             case TexTokenType.CONTROL:
                 const controlChar = firstToken.value;
                 switch (controlChar) {
