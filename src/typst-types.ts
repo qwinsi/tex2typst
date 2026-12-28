@@ -39,7 +39,8 @@ export class TypstToken {
     public toString(): string {
         switch (this.type) {
             case TypstTokenType.TEXT:
-                return `"${this.value}"`;
+                // `"` would end the string and `\` starts an escape sequence, so both need escaping
+                return `"${this.value.replace(/[\\"]/g, '\\$&')}"`;
             case TypstTokenType.COMMENT:
                 return `//${this.value}`;
             default:

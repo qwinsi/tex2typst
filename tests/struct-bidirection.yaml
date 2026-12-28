@@ -147,9 +147,6 @@ cases:
   - title: floor and ceil with overHigh
     tex: \left \lfloor \frac{1}{2} \right \rfloor + \left \lceil \frac{1}{2} \right \rceil
     typst: floor(1/2) + ceil(1/2)
-  # - title: norm
-  #   tex: \|a \|^2
-  #   typst: norm(a)^2
   - title: norm with overHigh
     tex: \left \|a + \frac{1}{3} \right \|^2
     typst: norm(a + 1/3)^2
@@ -216,3 +213,9 @@ cases:
   - title: cancel
     tex: \cancel{a}
     typst: cancel(a)
+  - title: double quotes in text
+    tex: '\text{say "hi"} x'
+    typst: '"say \"hi\"" x'
+  - title: backslash in text
+    tex: '\text{a\b}'
+    typst: '"a\\b"'

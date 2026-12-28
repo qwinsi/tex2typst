@@ -420,3 +420,12 @@ cases:
   - title: dot to \cdot, dot(A) to \dot{A}
     tex: \cdot \dot{A}
     typst: dot dot(A)
+  - title: norm
+    tex: \|a \|^2
+    typst: norm(a)^2
+  - title: abs
+    tex: '|x + y |_1'
+    typst: abs(x + y)_1
+  - title: abs with overHigh
+    tex: \left |\frac{1}{2} \right |
+    typst: abs(1/2)

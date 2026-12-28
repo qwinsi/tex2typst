@@ -829,20 +829,21 @@ export function convert_typst_node_to_tex(abstractNode: TypstNode, options: Typs
         case 'funcCall': {
             const node = abstractNode as TypstFuncCall;
             switch (node.head.value) {
-                // special hook for norm
-                // `\| a  \|` <- `norm(a)`
+                // special hook for norm and abs
+                // `\| a \|` <- `norm(a)`
                 // `\left\| a + \frac{1}{3} \right\|` <- `norm(a + 1/3)`
-                case 'norm': {
-                    const arg0 = node.args[0];
-                    const body = convert_node(arg0);
+                // `| a |` <- `abs(a)`
+                // `\left| a + \frac{1}{3} \right|` <- `abs(a + 1/3)`
+                case 'norm':
+                case 'abs': {
+                    const body = convert_node(node.args[0]);
+                    const delim = node.head.value === 'norm'
+                        ? new TexToken(TexTokenType.COMMAND, '\\|')
+                        : new TexToken(TexTokenType.ELEMENT, '|');
                     if (node.isOverHigh()) {
-                        return new TexLeftRight({
-                            body: body,
-                            left: new TexToken(TexTokenType.COMMAND, "\\|"),
-                            right: new TexToken(TexTokenType.COMMAND, "\\|")
-                        });
+                        return new TexLeftRight({ body: body, left: delim, right: delim });
                     } else {
-                        return body;
+                        return new TexGroup([delim.toNode(), body, delim.toNode()]);
                     }
                 }
                 // special hook for floor, ceil
