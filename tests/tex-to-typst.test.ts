@@ -95,6 +95,22 @@ describe('options', () => {
         const res = tex2typst(input, { preferShorthands: false });
         expect(res).toEqual(expected);
     });
+
+    test('\\limits and \\nolimits attach to preceding operator', function () {
+        expect(tex2typst('\\sum\\limits_{i=1}^{n} i')).toEqual('limits(sum)_(i = 1)^n i');
+        expect(tex2typst('\\sum \\limits_{i=1}^{n} i')).toEqual('limits(sum)_(i = 1)^n i');
+        expect(tex2typst('\\int\\limits_0^1 x')).toEqual('limits(integral)_0^1 x');
+        expect(tex2typst('\\lim\\limits_{x \\to 0} f(x)')).toEqual('limits(lim)_(x -> 0) f(x)');
+        expect(tex2typst('\\sum\\nolimits_{i=1}^{n} i')).toEqual('scripts(sum)_(i = 1)^n i');
+        expect(tex2typst('\\displaystyle \\sum\\limits_{i=1}^{n} i')).toEqual('display(limits(sum)_(i = 1)^n i)');
+    });
+
+    test('grouped scripted base preserves grouping', function () {
+        expect(tex2typst('{a^b}^c')).toEqual('(a^b)^c');
+        expect(tex2typst('{a_b}_c')).toEqual('(a_b)_c');
+        expect(tex2typst('{a^b}_c')).toEqual('(a^b)_c');
+        expect(tex2typst('{{a^b}^c}^d')).toEqual('((a^b)^c)^d');
+    });
 });
 
 

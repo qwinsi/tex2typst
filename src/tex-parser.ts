@@ -151,6 +151,32 @@ export class LatexParser {
         let sup: TexNode | null = null;
         let num_prime = 0;
 
+        if (base.head.type !== TexTokenType.SPACE &&
+            base.head.type !== TexTokenType.NEWLINE &&
+            base.head.type !== TexTokenType.COMMENT &&
+            base.head.type !== TexTokenType.EMPTY) {
+            let modPos = pos;
+            if (!this.space_sensitive) {
+                while (modPos < tokens.length && tokens[modPos].type === TexTokenType.SPACE && tokens[modPos].value.replace(/ /g, '').length === 0) {
+                    modPos++;
+                }
+            }
+            if (modPos < tokens.length && tokens[modPos].type === TexTokenType.COMMAND &&
+                (tokens[modPos].value === '\\limits' || tokens[modPos].value === '\\nolimits')) {
+                base = new TexFuncCall(tokens[modPos], [base]);
+                pos = modPos + 1;
+                if (!this.space_sensitive) {
+                    let scriptPos = pos;
+                    while (scriptPos < tokens.length && tokens[scriptPos].type === TexTokenType.SPACE && tokens[scriptPos].value.replace(/ /g, '').length === 0) {
+                        scriptPos++;
+                    }
+                    if (scriptPos < tokens.length && (tokens[scriptPos].eq(SUB_SYMBOL) || tokens[scriptPos].eq(SUP_SYMBOL))) {
+                        pos = scriptPos;
+                    }
+                }
+            }
+        }
+
         num_prime += eat_primes(tokens, pos);
         pos += num_prime;
         if (pos < tokens.length) {

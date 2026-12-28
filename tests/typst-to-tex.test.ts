@@ -48,6 +48,33 @@ describe('examples', () => {
         const res2 = typst2tex(typst_code_2, { blockMathMode: true });
         expect(res2).toEqual(String.raw`a = \displaystyle \sum_i x_i b`);
     });
+
+    test('half-open intervals and unmatched left parenthesis', function () {
+        expect(typst2tex('(a,b]', options)).toEqual('(a, b]');
+        expect(typst2tex('[a,b)', options)).toEqual('[a, b)');
+        expect(typst2tex('(a, b] union (c, d)', options)).toEqual('(a, b] \\cup (c, d)');
+        expect(typst2tex('[a, b) union (c, d]', options)).toEqual('[a, b) \\cup (c, d]');
+        expect(typst2tex('(lr([1/3))) / 2', options)).toEqual('\\frac{\\left[\\frac{1}{3} \\right)}{2}');
+        expect(typst2tex('(lr((a, b])) / 2', options)).toEqual('\\frac{(a, b]}{2}');
+    });
+
+    test('chained right-associative scripts', function () {
+        expect(typst2tex('a^b^c', options)).toEqual('a^{b^c}');
+        expect(typst2tex('a_b_c', options)).toEqual('a_{b_c}');
+        expect(typst2tex('a^b^c^d', options)).toEqual('a^{b^{c^d}}');
+        expect(typst2tex('a^b_c', options)).toEqual('a_c^b');
+        expect(typst2tex('a_b^c', options)).toEqual('a_b^c');
+        expect(typst2tex('a^(b + 1)^c', options)).toEqual('a^{(b + 1)^c}');
+        expect(typst2tex('a^(b^c)^d', options)).toEqual('a^{(b^c)^d}');
+        expect(typst2tex('a_(b_c)_d', options)).toEqual('a_{(b_c)_d}');
+        expect(typst2tex('a^(b_c)^d', options)).toEqual('a^{(b_c)^d}');
+        expect(typst2tex('a^(1/2)^c', options)).toEqual('a^{\\left(\\frac{1}{2} \\right)^c}');
+    });
+
+    test('escaped slash round-trips as literal slash', function () {
+        expect(typst2tex('a \\/ b', options)).toEqual('a / b');
+        expect(typst2tex('(a + b) \\/ c', options)).toEqual('(a + b) / c');
+    });
 });
 
 describe('shorthands', () => {
