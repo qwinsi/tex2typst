@@ -41,9 +41,6 @@ function _expand_tex_predefined_macros(node: TexNode): TexNode {
     }
 }
 
-export function expand_tex_predefined_macros(node: TexNode): TexNode {
-    return node.bottomTopTraversalTransform(_expand_tex_predefined_macros);
-}
 
 function is_style_command(node: TexNode): boolean {
     return node.type === "terminal"
@@ -51,6 +48,10 @@ function is_style_command(node: TexNode): boolean {
         && ['\\displaystyle', '\\textstyle', '\\rm', '\\it', '\\bf'].includes(node.head.value);
 }
 
+/**
+ * Apply TeX style declarations to the remainder of their current group.
+ * A later style declaration starts a new styled section.
+ */
 function process_styled_group(node: TexNode): TexNode {
     if (node.type !== "ordgroup") {
         return node;
@@ -116,19 +117,13 @@ function process_styled_group(node: TexNode): TexNode {
     return result.length === 1 ? result[0] : new TexGroup(result);
 }
 
-/**
- * Apply TeX style declarations to the remainder of their current group.
- * A later style declaration starts a new styled section.
- */
-export function process_tex_styles(node: TexNode): TexNode {
-    const processed = node.bottomTopTraversalTransform(process_styled_group);
 
-    // Preserve the previous behavior for an input containing only a style
-    // declaration, which semantically produces an empty group.
-    return is_style_command(processed) ? new TexGroup([]) : processed;
+function composed_process_func(x: TexNode): TexNode {
+    x = _expand_tex_predefined_macros(x);
+    x = process_styled_group(x);
+    return x;
 }
 
 export function analyze_tex(node: TexNode): TexNode {
-    const expanded = expand_tex_predefined_macros(node);
-    return process_tex_styles(expanded);
+    return node.bottomTopTraversalTransform(composed_process_func);
 }
